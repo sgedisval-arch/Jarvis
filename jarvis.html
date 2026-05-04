@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>JARVIS</title>
+
+<style>
+body{
+    margin:0;
+    background:black;
+    color:#00ffe1;
+    font-family:consolas;
+    overflow:hidden;
+}
+
+#hud{
+    position:absolute;
+    top:20px;
+    left:20px;
+    font-size:26px;
+    text-shadow:0 0 20px #00ffe1;
+}
+
+#circle{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    width:260px;
+    height:260px;
+    border-radius:50%;
+    border:2px solid #00ffe1;
+    box-shadow:0 0 40px #00ffe1;
+    animation:spin 8s linear infinite;
+}
+
+@keyframes spin{
+    100%{transform:translate(-50%,-50%) rotate(360deg);}
+}
+
+#text{
+    position:absolute;
+    bottom:120px;
+    width:100%;
+    text-align:center;
+    font-size:22px;
+}
+
+button{
+    position:absolute;
+    bottom:30px;
+    left:50%;
+    transform:translateX(-50%);
+    padding:18px 40px;
+    font-size:20px;
+    background:#00ffe1;
+    border:none;
+    border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="hud">JARVIS MOBILE</div>
+<div id="circle"></div>
+<div id="text">Toque para iniciar</div>
+<button onclick="startJarvis()">INICIAR</button>
+
+<script>
+const API_KEY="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";
+
+const fala = new SpeechSynthesisUtterance();
+fala.lang="pt-BR";
+
+function falar(t){
+    document.getElementById("text").innerText=t;
+    fala.text=t;
+    speechSynthesis.speak(fala);
+}
+
+async function perguntarGPT(pergunta){
+    const res = await fetch("https://api.openai.com/v1/chat/completions",{
+        method:"POST",
+        headers:{
+            "Content-Type":"application/json",
+            "Authorization":"Bearer "+API_KEY
+        },
+        body:JSON.stringify({
+            model:"gpt-4o-mini",
+            messages:[
+                {role:"system",content:"Você é Jarvis, assistente futurista."},
+                {role:"user",content:pergunta}
+            ]
+        })
+    });
+    const data=await res.json();
+    return data.choices[0].message.content;
+}
+
+function ouvir(){
+    const rec=new(window.SpeechRecognition||webkitSpeechRecognition)();
+    rec.lang="pt-BR";
+    rec.start();
+
+    rec.onresult=async(e)=>{
+        let falaUsuario=e.results[0][0].transcript;
+        falar("Processando");
+        let resposta=await perguntarGPT(falaUsuario);
+        falar(resposta);
+        setTimeout(ouvir,1000); // escuta novamente automático
+    }
+}
+
+function startJarvis(){
+    falar("Jarvis iniciado");
+    ouvir();
+}
+</script>
+
+</body>
+</html>
